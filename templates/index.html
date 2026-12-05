@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizador de Pedidos — Doce Lar</title>
+<style>
+:root{--verde:#0f766e;--verde-claro:#ecfdf5;--amarelo:#fef3c7;--vermelho:#fef2f2;--texto:#1f2937;--cinza:#6b7280;--borda:#e5e7eb}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Arial,sans-serif;margin:0;background:#f9fafb;color:var(--texto);font-size:18px;line-height:1.5}
+header{background:var(--verde);color:#fff;padding:28px 20px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header h1{margin:0;font-size:32px;line-height:1.2}
+header p{margin:8px 0 0;opacity:.95;font-size:19px}
+main{max-width:960px;margin:0 auto;padding:24px 20px 48px}
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.passo{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:18px}
+.passo b{display:block;font-size:20px;margin-bottom:6px}
+.passo span{color:var(--cinza)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.card{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:20px}
+.card small{color:var(--cinza);font-size:15px}
+.card .big{font-size:36px;font-weight:800;margin:6px 0}
+.card p{margin:0;color:var(--cinza)}
+.secao{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:20px;margin:16px 0}
+.secao h2{margin:0 0 12px;font-size:22px}
+.alerta{background:var(--vermelho);border:1px solid #fecaca}
+.atencao{background:var(--amarelo);border:1px solid #fde68a}
+.ok{background:var(--verde-claro);border:1px solid #a7f3d0}
+.btn{display:inline-block;background:var(--verde);color:#fff;padding:16px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:19px;margin:8px 0}
+.btn:hover{opacity:.9}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{border-bottom:1px solid var(--borda);padding:12px 8px;text-align:left}
+th{color:var(--cinza);font-size:15px}
+.tag{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;font-size:15px}
+.tag-confirmado{background:var(--verde-claro);color:#065f46}
+.tag-pendente{background:var(--amarelo);color:#92400e}
+.tag-entregue{background:#eef2ff;color:#3730a3}
+footer{color:var(--cinza);font-size:15px;text-align:center;padding:24px}
+@media(max-width:700px){.passos,.cards{grid-template-columns:1fr}header h1{font-size:26px}.card .big{font-size:32px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Organizador de Pedidos</h1>
+<p>Doce Lar Doceria — tudo organizado, sem complicação.</p>
+</div></header>
+<main>
+<div class="passos">
+<div class="passo"><b>1. Seus pedidos chegam</b><span>WhatsApp, Instagram, tudo junto em um só lugar.</span></div>
+<div class="passo"><b>2. Você vê o resumo</b><span>Quanto vendeu, quem comprou mais e o que falta confirmar.</span></div>
+<div class="passo"><b>3. Baixa a planilha</b><span>Um arquivo pronto para abrir no Excel, com tudo organizado.</span></div>
+</div>
+
+<div class="cards">
+<div class="card"><small>Quanto você vendeu</small><div class="big">{{ brl(dados.total) }}</div><p>Em {{ dados.n }} pedidos</p></div>
+<div class="card"><small>Valor médio por pedido</small><div class="big">{{ brl(dados.ticket) }}</div><p>Ticket médio</p></div>
+<div class="card"><small>Pedidos para confirmar</small><div class="big">{{ dados.pendentes|length }}</div><p>Precisam da sua atenção hoje</p></div>
+</div>
+
+<p><a class="btn" href="/download">Baixar planilha organizada</a><br><small style="color:var(--cinza)">Arquivo pronto para abrir no Excel.</small></p>
+
+<div class="secao atencao"><h2>O que precisa de atenção hoje</h2>
+{% if dados.pendentes %}
+{% for p in dados.pendentes %}<p><b>{{ p.cliente }}</b> — {{ p.quantidade }}x {{ p.produto }} — {{ brl(p.total) }}<br><span style="color:var(--cinza)">Falta confirmar este pedido.</span></p>{% endfor %}
+{% else %}<p>Tudo confirmado por aqui.</p>{% endif %}
+</div>
+
+<div class="secao alerta"><h2>Estoque acabando</h2>
+{% for e in dados.baixo %}<p><b>{{ e.produto }}</b> — só {{ e.estoque_atual }} em estoque.<br><span style="color:var(--cinza)">É bom repor logo.</span></p>{% endfor %}
+</div>
+
+<div class="secao"><h2>Quanto vendeu por dia</h2>
+{% for d, info in dados.por_dia.items() %}<p>{{ d }}: {{ info.pedidos }} pedidos — <b>{{ brl(info.total) }}</b></p>{% endfor %}
+</div>
+
+<div class="secao"><h2>Seus melhores clientes</h2>
+{% for nome, qtd, valor in dados.top_clientes %}<p><b>{{ nome }}</b> — {{ qtd }} pedidos — {{ brl(valor) }}</p>{% endfor %}
+</div>
+
+<div class="secao"><h2>Produtos mais vendidos</h2>
+{% for prod, qtd in dados.por_produto %}<p>{{ prod }} — <b>{{ qtd }} unidades</b></p>{% endfor %}
+</div>
+
+<div class="secao"><h2>Todos os pedidos</h2>
+<table><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Total</th><th>Situação</th></tr>
+{% for p in pedidos %}<tr><td>{{ p.data }}</td><td>{{ p.cliente }}</td><td>{{ p.produto }}</td><td>{{ brl(p.total) }}</td><td>
+{% if p.status == 'pendente' %}<span class="tag tag-pendente">Falta confirmar</span>
+{% elif p.status == 'entregue' %}<span class="tag tag-entregue">Entregue</span>
+{% else %}<span class="tag tag-confirmado">Confirmado</span>{% endif %}
+</td></tr>{% endfor %}
+</table></div>
+</main>
+<footer>Feito para quem vende, não para quem entende de tecnologia.</footer>
+</body>
+</html>
