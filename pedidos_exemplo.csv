@@ -1,0 +1,4 @@
+id,cliente,produto,quantidade,valor,situacao,data
+1,Maria Silva,Caixa de doces,2,50.00,Entregue,2026-12-01
+2,João Santos,Bolo de chocolate,1,35.00,Confirmado,2026-12-02
+3,Ana Lima,Torta de limão,1,28.00,Falta confirmar,2026-12-03
