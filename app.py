@@ -11,7 +11,7 @@ app = Flask(__name__)
 def brl(valor):
     try:
         numero = float(valor)
-    except (TypeError, ValueError):
+    except Exception:
         numero = 0.0
     texto = f"{numero:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     return f"R$ {texto}"
@@ -31,8 +31,9 @@ def ler_csv(nome):
 def montar_dados():
     pedidos = []
     total = 0.0
-    por_dia = defaultdict(float)
+    por_dia = defaultdict(lambda: {'pedidos': 0, 'total': 0.0})
     totais_cliente = Counter()
+    qtd_cliente = Counter()
     qtd_produto = Counter()
     for item in ler_csv('pedidos_exemplo.csv'):
         try:
@@ -59,13 +60,17 @@ def montar_dados():
             'produto': item.get('produto', ''),
             'quantidade': quantidade,
             'valor': valor,
+            'total': valor,
             'status': status,
             'situacao': rotulo,
         }
         pedidos.append(pedido)
         total += valor
-        por_dia[pedido['data']] += valor
+        info_dia = por_dia[pedido['data']]
+        info_dia['pedidos'] += 1
+        info_dia['total'] += valor
         totais_cliente[pedido['cliente']] += valor
+        qtd_cliente[pedido['cliente']] += 1
         qtd_produto[pedido['produto']] += quantidade
     estoque = []
     for item in ler_csv('estoque_exemplo.csv'):
@@ -77,13 +82,15 @@ def montar_dados():
     baixo = [e for e in estoque if e['estoque_atual'] <= 3]
     pendentes = [p for p in pedidos if p['status'] == 'pendente']
     ticket = total / len(pedidos) if pedidos else 0.0
+    top_clientes = [(nome, qtd_cliente[nome], valor) for nome, valor in totais_cliente.most_common(5)]
     dados = {
         'total': total,
         'ticket': ticket,
+        'n': len(pedidos),
         'pendentes': pendentes,
         'baixo': baixo,
         'por_dia': dict(sorted(por_dia.items())),
-        'top_clientes': [{'nome': nome, 'total': valor} for nome, valor in totais_cliente.most_common(5)],
+        'top_clientes': top_clientes,
         'por_produto': [{'produto': nome, 'qtd': qtd} for nome, qtd in qtd_produto.most_common()],
     }
     return pedidos, estoque, dados
